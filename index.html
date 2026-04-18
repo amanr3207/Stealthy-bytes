@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GGBI Attack Demo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="container">
+
+  <!-- Top Bar -->
+  <div class="top-bar">
+    <div>
+      <div class="conf">Adversarial Machine Learning — Malware Detection Research</div>
+      <div class="title">Stealthy Bytes: GGBI Attack Demo</div>
+    </div>
+    <div class="pid">Developers: Aman Raj &amp; Vivek</div>
+  </div>
+
+  <!-- Header -->
+  <div class="header">
+    <h1>GGBI Attack — Live Demo</h1>
+    <p>Gradient-Guided Byte Injection on a Windows PE Malware Sample</p>
+    <span class="badge">Developed by: Aman Raj &nbsp;&amp;&nbsp; Vivek — Chandigarh University</span>
+  </div>
+
+  <!-- File Upload Zone -->
+  <div class="upload-zone" id="upload-zone"
+       onclick="document.getElementById('file-input').click()"
+       ondragover="handleDragOver(event)"
+       ondragleave="handleDragLeave(event)"
+       ondrop="handleDrop(event)">
+    <input type="file" id="file-input" accept=".exe,.dll,.sys,.bin,.dat" onchange="handleFileSelect(event)">
+    <div class="upload-icon">&#128194;</div>
+    <div class="upload-title">Upload your malware sample</div>
+    <div class="upload-sub">Drag &amp; drop or click — .exe, .dll, .sys, .bin supported</div>
+    <button class="upload-btn" onclick="event.stopPropagation(); document.getElementById('file-input').click()">Choose File</button>
+  </div>
+
+  <!-- File Info (shown after upload) -->
+  <div class="file-info" id="file-info">
+    <span class="file-icon">&#129440;</span>
+    <div>
+      <div class="fi-name" id="fi-name">—</div>
+      <div class="fi-meta" id="fi-meta">—</div>
+    </div>
+    <button class="fi-clear" onclick="clearFile()">&#10005; Remove</button>
+  </div>
+
+  <!-- Info Cards -->
+  <div class="grid3">
+    <div class="mcard">
+      <div class="mlabel">Sample file</div>
+      <div class="mval" id="card-file">malware_sample.exe</div>
+      <div class="msub" id="card-size">PE32 — 48,640 bytes</div>
+    </div>
+    <div class="mcard">
+      <div class="mlabel">Target model</div>
+      <div class="mval">MalConv</div>
+      <div class="msub">EMBER 2018 trained</div>
+    </div>
+    <div class="mcard">
+      <div class="mlabel">Injection target</div>
+      <div class="mval" id="card-target">Randomized</div>
+      <div class="msub" id="card-target-sub">Changes each run</div>
+    </div>
+  </div>
+
+  <!-- PE File Structure Map -->
+  <div class="section">
+    <div class="sec-title">PE file structure — injection targets randomized each run</div>
+    <div class="pe-map" id="pe-map"></div>
+  </div>
+
+  <!-- Score Section -->
+  <div class="section">
+    <div class="score-header">
+      <div class="sec-title" style="margin:0;">Maliciousness score (MalConv output)</div>
+      <div class="toggle-row">
+        <span>Defense: adversarial training</span>
+        <label class="toggle">
+          <input type="checkbox" id="defense-toggle">
+          <span class="slider-t"></span>
+        </label>
+      </div>
+    </div>
+    <div class="score-area">
+      <div class="score-box">
+        <div class="score-label">Before attack</div>
+        <div class="score-num" id="before-score" style="color:#888780;">—</div>
+        <span class="score-tag" id="before-tag" style="background:var(--bg2);color:var(--text3);">AWAITING FILE</span>
+      </div>
+      <div class="arrow-mid">&#8594;</div>
+      <div class="score-box">
+        <div class="score-label">After GGBI</div>
+        <div class="score-num" id="after-score" style="color:#888780;">—</div>
+        <span class="score-tag" id="after-tag" style="background:var(--bg2);color:var(--text3);">NOT RUN</span>
+      </div>
+    </div>
+    <div class="progress-bar-wrap"><div class="progress-bar" id="prog-bar"></div></div>
+    <div class="iter-info" id="iter-info">Upload a file or click Run to use the default sample</div>
+    <div class="result-banner" id="result-banner"></div>
+  </div>
+
+  <!-- Injected Bytes -->
+  <div class="section">
+    <div class="sec-title">Injected bytes — selected target region (live)</div>
+    <div class="target-info-bar" id="target-info-bar">Target region will be selected when attack runs</div>
+    <div class="bytes-grid" id="bytes-grid"></div>
+  </div>
+
+  <!-- Attack Steps -->
+  <div class="section">
+    <div class="sec-title">Attack steps</div>
+    <div class="step-list">
+      <div class="step-item" id="step1">
+        <div class="step-num">1</div>
+        <div>
+          <div class="step-text">Parse PE binary — locate all safe injection zones</div>
+          <div class="step-sub" id="step1-sub">Scanning DOS Stub, alignment gaps, .rsrc and .reloc overlays...</div>
+        </div>
+      </div>
+      <div class="step-item" id="step2">
+        <div class="step-num">2</div>
+        <div>
+          <div class="step-text">Compute gradient — &#8711;x = &#8706;J(&#952;, x, y_benign) / &#8706;x</div>
+          <div class="step-sub" id="step2-sub">Bytes with highest gradient magnitude in selected zone chosen for injection</div>
+        </div>
+      </div>
+      <div class="step-item" id="step3">
+        <div class="step-num">3</div>
+        <div>
+          <div class="step-text">Inject adversarial bytes at safe indices</div>
+          <div class="step-sub" id="step3-sub">Iteratively updating byte values to maximize P(Benign)...</div>
+        </div>
+      </div>
+      <div class="step-item" id="step4">
+        <div class="step-num">4</div>
+        <div>
+          <div class="step-text">Evaluate detector output — check threshold (0.5)</div>
+          <div class="step-sub" id="step4-sub">Waiting for attack to complete...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Buttons -->
+  <div class="btn-row">
+    <button class="btn primary" id="run-btn" onclick="runAttack()">Run GGBI Attack</button>
+    <button class="btn" id="reset-btn" onclick="resetDemo()">Reset</button>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    Stealthy Bytes — GGBI Attack Demo &nbsp;|&nbsp; Developed by Aman Raj &amp; Vivek &nbsp;|&nbsp; Chandigarh University, AIT-CSE
+  </div>
+
+</div>
+<script src="script.js"></script>
+</body>
+</html>
